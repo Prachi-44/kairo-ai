@@ -18,7 +18,9 @@ class QualityReport(KairoModel):
     task_id: str
     checks: list[CheckResult]
     passed: bool  # True when no error-severity check failed
-    scope: str = "static checks only; does not prove the task is solvable"
+    suggestions: list[str] = Field(default_factory=list)
+    duplicate_of: str | None = None
+    scope: str = "static and repository-grounded checks; execution proves solvability"
 
 
 class ExecutionValidation(KairoModel):

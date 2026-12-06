@@ -55,6 +55,78 @@
       "format": "date-time",
       "title": "Created At",
       "type": "string"
+    },
+    "problem_statement": {
+      "default": "",
+      "title": "Problem Statement",
+      "type": "string"
+    },
+    "existing_behavior": {
+      "default": "",
+      "title": "Existing Behavior",
+      "type": "string"
+    },
+    "required_new_behavior": {
+      "default": "",
+      "title": "Required New Behavior",
+      "type": "string"
+    },
+    "detailed_requirements": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Detailed Requirements",
+      "type": "array"
+    },
+    "technical_constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Technical Constraints",
+      "type": "array"
+    },
+    "edge_cases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Edge Cases",
+      "type": "array"
+    },
+    "negative_cases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Negative Cases",
+      "type": "array"
+    },
+    "test_expectations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Test Expectations",
+      "type": "array"
+    },
+    "complexity": {
+      "anyOf": [
+        {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Complexity"
+    },
+    "feasibility_result": {
+      "default": "",
+      "title": "Feasibility Result",
+      "type": "string"
     }
   },
   "required": [

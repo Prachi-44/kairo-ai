@@ -14,12 +14,12 @@ and analyzed (91 Python files, 30,484 lines, 2,093 Python symbols, 59 test files
 | Config, logging, exceptions | Implemented | env-only settings; unit tests passing |
 | Typed models | Implemented | schemas export via `scripts/export_schemas.py` |
 | Repository allowlist and clone | Implemented | verified against GitHub (`pallets/click`) |
-| Python analysis | Implemented | stdlib `ast`; verified on `pallets/click` (2,093 symbols) |
+| Python analysis | Implemented | stdlib `ast`, dependency & context extraction; verified on `pallets/click` |
 | TS and C++ analysis | Scaffolded | file inventory only |
-| LLM client | Not implemented | `NotConfiguredLLMClient` raises |
-| Opportunity discovery | Scaffolded | needs LLM adapter |
-| Task generation | Scaffolded | needs LLM adapter |
-| Static quality checks | Implemented | structural only; unit tests passing |
+| LLM client | Implemented | `HttpLLMClient` (`gemini`, `openai`, `openai_compatible`, `anthropic`) with retries/usage; unit-tested with `MockTransport` (live Gemini key in shell returned HTTP 403) |
+| Opportunity discovery | Implemented | repo-grounded source context, symbol refs, related tests, deduplication; unit-tested |
+| Task generation | Implemented | 14-field structured `TaskSpec` with source & test context; unit-tested |
+| Static quality checks | Implemented | 11 deterministic checks (duplicate detection, scope, consistency, symbol grounding) |
 | Solution generation | Scaffolded | needs LLM adapter |
 | Test generation | Scaffolded | needs LLM adapter |
 | Environment (Dockerfile) generation | Not implemented | blocks later stages |

@@ -32,11 +32,14 @@ class Settings:
     cors_origins: tuple[str, ...] = ("http://localhost:5173",)
     # Harbor: executable name or path. Version series is enforced by HarborCli.
     harbor_executable: str = "harbor"
-    # LLM: provider-agnostic. No provider adapter ships in the starter.
+    # LLM: provider-agnostic.
     llm_provider: str | None = None
     llm_model: str | None = None
     # repr=False keeps the key out of logs and tracebacks.
     llm_api_key: str | None = field(default=None, repr=False)
+    llm_base_url: str | None = None
+    llm_timeout_sec: int = 120
+    llm_max_retries: int = 2
 
     @property
     def repos_dir(self) -> Path:
@@ -72,6 +75,9 @@ class Settings:
             llm_provider=os.environ.get("KAIRO_LLM_PROVIDER") or None,
             llm_model=os.environ.get("KAIRO_LLM_MODEL") or None,
             llm_api_key=os.environ.get("KAIRO_LLM_API_KEY") or None,
+            llm_base_url=os.environ.get("KAIRO_LLM_BASE_URL") or None,
+            llm_timeout_sec=_int("KAIRO_LLM_TIMEOUT_SEC", 120),
+            llm_max_retries=_int("KAIRO_LLM_MAX_RETRIES", 2),
         )
 
     def ensure_dirs(self) -> None:

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import Field
 
@@ -12,6 +13,16 @@ class TaskDraft(KairoModel):
     instruction: str
     acceptance_criteria: list[str]
     target_files: list[str]
+    problem_statement: str = ""
+    existing_behavior: str = ""
+    required_new_behavior: str = ""
+    detailed_requirements: list[str] = Field(default_factory=list)
+    technical_constraints: list[str] = Field(default_factory=list)
+    edge_cases: list[str] = Field(default_factory=list)
+    negative_cases: list[str] = Field(default_factory=list)
+    test_expectations: list[str] = Field(default_factory=list)
+    complexity: Literal["low", "medium", "high"] | None = None
+    feasibility_result: str = ""
 
 
 class TaskSpec(KairoModel):
@@ -25,6 +36,16 @@ class TaskSpec(KairoModel):
     target_files: list[str]  # existing files expected to change
     generated_by: str  # model identifier or "manual"
     created_at: datetime = Field(default_factory=utcnow)
+    problem_statement: str = ""
+    existing_behavior: str = ""
+    required_new_behavior: str = ""
+    detailed_requirements: list[str] = Field(default_factory=list)
+    technical_constraints: list[str] = Field(default_factory=list)
+    edge_cases: list[str] = Field(default_factory=list)
+    negative_cases: list[str] = Field(default_factory=list)
+    test_expectations: list[str] = Field(default_factory=list)
+    complexity: Literal["low", "medium", "high"] | None = None
+    feasibility_result: str = ""
 
 
 class ReferenceSolution(KairoModel):

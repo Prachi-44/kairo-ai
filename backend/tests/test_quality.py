@@ -52,3 +52,27 @@ def test_report_fails_when_execution_failed():
     quality = StaticQualityValidator().validate(_spec())
     execution = ExecutionValidation(task_id="t", passed=False)
     assert build_report("t", quality, execution, None).verdict == "failed"
+
+
+def test_duplicate_task_rejected():
+    existing = _spec(task_id="click-other-0000", title="Add --json output option to Group")
+    candidate = _spec(task_id="click-new-1111", title="Add --json output option to Group")
+    report = StaticQualityValidator(existing_tasks=[existing]).validate(candidate)
+    assert not report.passed
+    assert report.duplicate_of == "click-other-0000"
+    assert any(c.check_id == "uniqueness_no_duplicate" and not c.passed for c in report.checks)
+    assert report.suggestions
+
+
+def test_duplicate_acceptance_criteria_fails_consistency():
+    bad = _spec(acceptance_criteria=["same", "same", "other"])
+    report = StaticQualityValidator().validate(bad)
+    assert not report.passed
+    assert any(c.check_id == "internal_consistency" and not c.passed for c in report.checks)
+
+
+def test_too_many_target_files_fails_scope():
+    bad = _spec(target_files=[f"src/click/f{i}.py" for i in range(10)])
+    report = StaticQualityValidator().validate(bad)
+    assert not report.passed
+    assert any(c.check_id == "scope_bounded" and not c.passed for c in report.checks)

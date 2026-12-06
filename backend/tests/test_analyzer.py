@@ -51,3 +51,16 @@ def test_is_test_file():
     assert is_test_file("pkg/a_test.py")
     assert is_test_file("src/a.spec.ts")
     assert not is_test_file("src/click/core.py")
+
+
+def test_extracts_dependencies_and_module_paths(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname="x"\nrequires-python=">=3.11"\ndependencies=["click>=8.0"]\n'
+    )
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("def run():\n    pass\n")
+    profile = RepositoryAnalyzer().analyze(_record(tmp_path))
+    assert "click>=8.0" in profile.dependencies
+    assert "python>=3.11" in profile.dependencies
+    assert profile.module_paths == ["src/app.py"]
+    assert profile.directory_summary["src"] == 1

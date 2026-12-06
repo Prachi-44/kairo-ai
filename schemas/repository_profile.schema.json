@@ -118,6 +118,27 @@
       "title": "Test Files",
       "type": "array"
     },
+    "module_paths": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Module Paths",
+      "type": "array"
+    },
+    "directory_summary": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Directory Summary",
+      "type": "object"
+    },
+    "dependencies": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Dependencies",
+      "type": "array"
+    },
     "parse_errors": {
       "items": {
         "type": "string"

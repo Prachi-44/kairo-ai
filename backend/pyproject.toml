@@ -11,10 +11,11 @@ dependencies = [
   "fastapi>=0.110",
   "uvicorn>=0.29",
   "pydantic>=2.6",
+  "httpx>=0.27",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.4"]
+dev = ["pytest>=8", "ruff>=0.4"]
 # Harbor is a runtime tool, installed separately from the app. This extra pins
 # the series the hackathon requires. Verify with `harbor --version` after install.
 harbor = ["harbor>=0.25,<0.26"]

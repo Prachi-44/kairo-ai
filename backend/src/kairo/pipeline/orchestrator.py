@@ -107,16 +107,29 @@ class PipelineOrchestrator:
         return f"{len(ctx.profile.python_symbols)} python symbols indexed"
 
     def _discovery(self, ctx: _Ctx, run: PipelineRun) -> str:
-        assert ctx.profile is not None
-        discoverer = LLMOpportunityDiscoverer(self._s.llm)
+        assert ctx.profile is not None and ctx.record is not None
+        from pathlib import Path
+
+        existing_titles = [
+            t.title for t in self._s.store.list("tasks", TaskSpec) if t.repo_id == ctx.repo_id
+        ]
+        discoverer = LLMOpportunityDiscoverer(
+            self._s.llm,
+            repo_root=Path(ctx.record.local_path),
+            existing_titles=existing_titles,
+        )
         ctx.opportunities = discoverer.discover(ctx.profile, limit=self._max_tasks + 2)
         if not ctx.opportunities:
             raise KairoError("LLM returned no usable opportunities")
         return f"{len(ctx.opportunities)} opportunities"
 
     def _task_generation(self, ctx: _Ctx, run: PipelineRun) -> str:
-        assert ctx.profile is not None
-        ctx.spec = LLMTaskGenerator(self._s.llm).generate(ctx.opportunities[0], ctx.profile)
+        assert ctx.profile is not None and ctx.record is not None
+        from pathlib import Path
+
+        ctx.spec = LLMTaskGenerator(
+            self._s.llm, repo_root=Path(ctx.record.local_path)
+        ).generate(ctx.opportunities[0], ctx.profile)
         self._s.store.save("tasks", ctx.spec.task_id, ctx.spec)
         run.task_ids.append(ctx.spec.task_id)
         return f"task {ctx.spec.task_id}"
@@ -125,7 +138,12 @@ class PipelineOrchestrator:
         assert ctx.spec is not None and ctx.record is not None
         from pathlib import Path
 
-        report = StaticQualityValidator(Path(ctx.record.local_path)).validate(ctx.spec)
+        existing_tasks = self._s.store.list("tasks", TaskSpec)
+        report = StaticQualityValidator(
+            Path(ctx.record.local_path),
+            existing_tasks=existing_tasks,
+            profile=ctx.profile,
+        ).validate(ctx.spec)
         self._s.store.save("quality", ctx.spec.task_id, report)
         if not report.passed:
             failed = [c.check_id for c in report.checks if not c.passed and c.severity == "error"]

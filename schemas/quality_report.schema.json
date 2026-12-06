@@ -51,8 +51,27 @@
       "title": "Passed",
       "type": "boolean"
     },
+    "suggestions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Suggestions",
+      "type": "array"
+    },
+    "duplicate_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duplicate Of"
+    },
     "scope": {
-      "default": "static checks only; does not prove the task is solvable",
+      "default": "static and repository-grounded checks; execution proves solvability",
       "title": "Scope",
       "type": "string"
     }
