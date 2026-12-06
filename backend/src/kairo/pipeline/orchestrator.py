@@ -1,7 +1,5 @@
 """Runs stages in order and stops at the first one that cannot complete.
 
-Today the chain can complete REPOSITORY and ANALYSIS without extra setup. With an LLM
-adapter it can continue through TESTS. It stops at ENVIRONMENT, which is not implemented.
 Every stage outcome is recorded truthfully; nothing is skipped silently or simulated.
 """
 
@@ -10,16 +8,21 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from kairo.exceptions import (
+    ExecutionError,
+    HarborError,
     KairoError,
     LLMNotConfiguredError,
     StageNotImplementedError,
 )
 from kairo.models import (
+    ExecutionValidation,
     Opportunity,
     PipelineRun,
     PipelineStage,
+    QualityReport,
     RepositoryProfile,
     RepositoryRecord,
     StageResult,
@@ -29,6 +32,7 @@ from kairo.models import (
     new_id,
     utcnow,
 )
+from kairo.quality.report import build_report
 from kairo.quality.validator import StaticQualityValidator
 from kairo.services import Services
 from kairo.solutions.generator import LLMSolutionGenerator
@@ -47,7 +51,9 @@ class _Ctx:
     profile: RepositoryProfile | None = None
     opportunities: list[Opportunity] = field(default_factory=list)
     spec: TaskSpec | None = None
+    quality: QualityReport | None = None
     package: TaskPackage | None = None
+    harbor_dir: Path | None = None
 
 
 class PipelineOrchestrator:
@@ -67,15 +73,22 @@ class PipelineOrchestrator:
             PipelineStage.SOLUTION: self._solution,
             PipelineStage.TESTS: self._tests,
             PipelineStage.ENVIRONMENT: self._environment,
+            PipelineStage.EXECUTION: self._execution,
+            PipelineStage.HARBOR_PACKAGING: self._harbor_packaging,
+            PipelineStage.HARBOR_VALIDATION: self._harbor_validation,
         }
         stopped = False
         for stage in STAGE_ORDER:
             if stopped or stage not in steps:
                 status = StageStatus.NOT_RUN
-                run.results.append(StageResult(stage=stage, status=status,
-                                               finished_at=utcnow(),
-                                               message="not reached" if stopped else
-                                               "no orchestrator step yet"))
+                run.results.append(
+                    StageResult(
+                        stage=stage,
+                        status=status,
+                        finished_at=utcnow(),
+                        message="not reached" if stopped else "no orchestrator step yet",
+                    )
+                )
                 continue
             result = StageResult(stage=stage, status=StageStatus.COMPLETED)
             try:
@@ -85,8 +98,12 @@ class PipelineOrchestrator:
             except StageNotImplementedError as exc:
                 result.status, result.message = StageStatus.NOT_IMPLEMENTED, exc.message
             except KairoError as exc:
-                result.status, result.message = StageStatus.FAILED, exc.message
-                logger.warning("Stage %s failed: %s", stage, exc.message)
+                if "Docker daemon is not running" in exc.message:
+                    result.status = StageStatus.BLOCKED
+                else:
+                    result.status = StageStatus.FAILED
+                result.message = exc.message
+                logger.warning("Stage %s %s: %s", stage, result.status, exc.message)
             result.finished_at = utcnow()
             run.results.append(result)
             if result.status is not StageStatus.COMPLETED:
@@ -108,8 +125,6 @@ class PipelineOrchestrator:
 
     def _discovery(self, ctx: _Ctx, run: PipelineRun) -> str:
         assert ctx.profile is not None and ctx.record is not None
-        from pathlib import Path
-
         existing_titles = [
             t.title for t in self._s.store.list("tasks", TaskSpec) if t.repo_id == ctx.repo_id
         ]
@@ -125,8 +140,6 @@ class PipelineOrchestrator:
 
     def _task_generation(self, ctx: _Ctx, run: PipelineRun) -> str:
         assert ctx.profile is not None and ctx.record is not None
-        from pathlib import Path
-
         ctx.spec = LLMTaskGenerator(
             self._s.llm, repo_root=Path(ctx.record.local_path)
         ).generate(ctx.opportunities[0], ctx.profile)
@@ -136,42 +149,72 @@ class PipelineOrchestrator:
 
     def _quality(self, ctx: _Ctx, run: PipelineRun) -> str:
         assert ctx.spec is not None and ctx.record is not None
-        from pathlib import Path
-
         existing_tasks = self._s.store.list("tasks", TaskSpec)
         report = StaticQualityValidator(
             Path(ctx.record.local_path),
             existing_tasks=existing_tasks,
             profile=ctx.profile,
         ).validate(ctx.spec)
+        ctx.quality = report
         self._s.store.save("quality", ctx.spec.task_id, report)
         if not report.passed:
             failed = [c.check_id for c in report.checks if not c.passed and c.severity == "error"]
             raise KairoError(f"quality checks failed: {', '.join(failed)}")
-        return "static checks passed"
+        return "quality checks passed"
 
     def _solution(self, ctx: _Ctx, run: PipelineRun) -> str:
         assert ctx.spec is not None and ctx.record is not None
-        from pathlib import Path
-
         solution = LLMSolutionGenerator(self._s.llm).generate(
             ctx.spec, Path(ctx.record.local_path)
         )
         ctx.package = TaskPackage(spec=ctx.spec, solution=solution)
-        return "reference patch drafted (not yet applied or verified)"
+        return f"reference patch drafted ({len(solution.modified_files)} file(s))"
 
     def _tests(self, ctx: _Ctx, run: PipelineRun) -> str:
         assert ctx.spec is not None and ctx.record is not None and ctx.package is not None
-        from pathlib import Path
-
         ctx.package.tests = LLMTestGenerator(self._s.llm).generate(
             ctx.spec, Path(ctx.record.local_path)
         )
         self._s.store.save("packages", ctx.spec.task_id, ctx.package)
-        return "tests drafted (not yet run)"
+        return f"{len(ctx.package.tests.files)} test file(s) drafted"
 
     def _environment(self, ctx: _Ctx, run: PipelineRun) -> str:
-        raise StageNotImplementedError(
-            "Environment generation is not implemented; execution and Harbor stages "
-            "cannot run without it."
+        assert ctx.spec is not None and ctx.package is not None
+        approved = self._s.repos.get_approved(ctx.repo_id)
+        env_spec = self._s.env_gen.generate(ctx.spec, approved)
+        ctx.package.environment_dockerfile = env_spec.dockerfile
+        ctx.package.workdir = env_spec.workdir
+        self._s.store.save("packages", ctx.spec.task_id, ctx.package)
+        return f"generated Dockerfile (workdir {env_spec.workdir})"
+
+    def _execution(self, ctx: _Ctx, run: PipelineRun) -> str:
+        assert ctx.package is not None and ctx.record is not None
+        ev = self._s.docker_executor.validate(ctx.package, ctx.record)
+        self._s.store.save("execution", ctx.package.spec.task_id, ev)
+        if not ev.passed:
+            raise ExecutionError(
+                f"container validation failed (baseline_fails={ev.baseline_fails}, "
+                f"solution_passes={ev.solution_passes})"
+            )
+        return "container fail-to-pass, regression, and negative validation passed"
+
+    def _harbor_packaging(self, ctx: _Ctx, run: PipelineRun) -> str:
+        assert ctx.package is not None
+        ctx.harbor_dir = self._s.harbor_writer.package(
+            ctx.package, self._s.settings.harbor_tasks_dir
         )
+        lint_ok, findings, _ = self._s.harbor_cli.lint(ctx.harbor_dir)
+        if not lint_ok:
+            raise HarborError(f"harbor lint reported {len(findings)} finding(s)")
+        return f"packaged & linted {ctx.harbor_dir.name}"
+
+    def _harbor_validation(self, ctx: _Ctx, run: PipelineRun) -> str:
+        assert ctx.harbor_dir is not None and ctx.spec is not None
+        hv = self._s.harbor_cli.validate(ctx.harbor_dir, ctx.spec.task_id)
+        self._s.store.save("harbor", ctx.spec.task_id, hv)
+        ev = self._s.store.load("execution", ctx.spec.task_id, ExecutionValidation)
+        report = build_report(ctx.spec.task_id, ctx.quality, ev, hv)
+        self._s.store.save("reports", ctx.spec.task_id, report)
+        if hv.passed is not True:
+            raise HarborError("; ".join(hv.notes) or "Harbor validation did not pass")
+        return "Harbor oracle passed and nop failed"

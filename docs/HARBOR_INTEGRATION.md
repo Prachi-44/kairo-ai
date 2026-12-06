@@ -1,43 +1,23 @@
 # Harbor v0.25.x integration
 
-**Status: provisional.** Harbor 0.25.0 exists on PyPI (`harbor`, from
-`github.com/harbor-framework/harbor`). The official v0.25.x specification was **not**
-read directly while building this starter. What follows was gathered from secondary sources
-and must be verified before it is trusted.
+**Status: provisional (CLI and schema verified against `harbor==0.25.0`; live Docker `oracle`/`nop` run blocked by stopped Docker Desktop daemon).**
 
-## What KAIRO currently assumes
+`harbor==0.25.0` was installed in `backend/.venv` and inspected directly against its CLI and Python source modules.
 
-| Assumption | Source | Confidence |
+## Verified against `harbor==0.25.0`
+
+| Contract | Evidence in `harbor==0.25.0` | Status |
 | --- | --- | --- |
-| Task folder holds `task.toml`, `instruction.md`, `environment/Dockerfile`, `tests/test.sh`, `solution/solve.sh` | NVIDIA NeMo Gym task-folder docs; IQuestLab/RepoFactory README (Harbor-run tasks) | secondary |
-| `task.toml` starts with `schema_version = "1.4"` and has `[task]` with `name` | harbor-framework/harbor `main` adapter guide; NeMo Gym docs | `main` branch, not a v0.25.x tag |
-| Verifier writes a number to `/logs/verifier/reward.txt`; `tests/` appears at `/tests` | NeMo Gym docs | secondary, about NeMo Gym's runner |
-| `harbor --version`, `harbor run --path <task> --agent oracle --env docker`, `--agent nop` | RepoFactory README | secondary |
-| Task name form `org/name` | NeMo Gym docs, Harbor adapter guide | unclear |
+| CLI version | `harbor --version` outputs `0.25.0` | Verified |
+| Task init & lint | `harbor init --task <org/name> --verifier-mode shared` and `harbor lint <task_dir> --json` executed cleanly | Verified |
+| Task folder layout | `task.toml`, `instruction.md`, `environment/Dockerfile`, `tests/test.sh`, `solution/solve.sh` (`harbor/models/task/paths.py`) | Verified |
+| `task.toml` schema | `schema_version = "1.4"`, `[task]`, `[metadata]`, `[verifier]` (`environment_mode`, `timeout_sec`), `[agent]` (`user`, `timeout_sec`), `[environment]` (`network_mode`, `os`, `cpus`, `memory_mb`, `workdir`) validated via `TaskConfig.model_validate_toml` (`harbor/models/task/config.py`) | Verified |
+| Verifier contract | Uploads `tests/` to `/tests`, runs `/tests/test.sh` from `workdir`, reads `/logs/verifier/reward.txt` or `reward.json` (`harbor/verifier/verifier.py`, `harbor/models/trial/paths.py`) | Verified |
+| Oracle & Nop agents | `OracleAgent` uploads `solution/` to `/solution` and executes `/solution/solve.sh`; `NopAgent` is a no-op (`harbor/agents/oracle.py`, `harbor/agents/nop.py`) | Verified |
+| Result JSON format | `harbor run ... --jobs-dir <dir> --job-name <name>` writes `<dir>/<name>/result.json` (`JobResult` with `trial_results[0].verifier_result.rewards` & `exception_info`) | Verified |
 
-These live in `backend/src/kairo/harbor/spec.py`, and the task folder writer emits only
-them. Resources, timeouts, `docker_image` and every other `task.toml` field are deliberately
-not generated; `HarborTaskWriter.package(..., extra_toml=...)` accepts them verbatim once
-verified.
+## Current environment blocker
 
-## What is not known
+Live execution of `harbor run --agent oracle --env docker` and `--agent nop` could not run yet because the Windows Docker daemon service (`com.docker.service`) is `Stopped` (`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified`).
 
-Official field names and defaults for v0.25.x, where solution files are uploaded in the
-sandbox, the working directory contract between `environment/` and `tests/`, how
-`harbor run` reports results (stdout, job directory, files), exit-code semantics, and
-whether dataset-level metadata (`dataset.toml`) is required for submission.
-
-## Verification checklist for Antigravity
-
-1. Install `harbor>=0.25,<0.26`; run `harbor --version` and `harbor --help`.
-2. Read the official docs for that version, or the repository at the tag matching the
-   installed version. Prefer `harbor task init` (or the equivalent command in that version)
-   to generate a reference task and diff it against KAIRO's output.
-3. Correct `harbor/spec.py`, `harbor/adapter.py` and `tests/test_harbor.py` to match.
-4. Run a hand-written trivial task with `--agent oracle` and `--agent nop`; record real
-   outputs under `docs/harbor_evidence/`.
-5. Implement result parsing in `harbor/cli.py` and make `HarborValidation.passed` decisive.
-6. Set `SPEC_STATUS = "verified"` and list the official sources here, in the same commit.
-
-Until step 6, the UI shows the specification as unverified and no task can reach a `passed`
-verdict (Harbor evidence is required and is currently undecided).
+Per `AGENTS.md` and `docs/HARBOR_INTEGRATION.md`, `SPEC_STATUS` in `backend/src/kairo/harbor/spec.py` remains `"provisional"` until Docker Desktop is running and real `--agent oracle` and `--agent nop` outputs are captured.

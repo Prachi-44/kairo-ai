@@ -29,8 +29,9 @@ def test_uncloned_repository_is_404(client):
 
 def test_stage_registry_is_honest(client):
     stages = {s["stage"]: s["implementation"] for s in client.get("/api/pipeline/stages").json()}
-    assert stages["environment"] == "not_implemented"
+    assert stages["environment"] == "implemented"
     assert stages["repository"] == "implemented"
+    assert stages["harbor_validation"] == "scaffolded"
 
 
 def test_tasks_empty_before_any_run(client):

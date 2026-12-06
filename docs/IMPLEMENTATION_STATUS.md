@@ -22,12 +22,12 @@ and analyzed (91 Python files, 30,484 lines, 2,093 Python symbols, 59 test files
 | Static quality checks | Implemented | 11 deterministic checks (duplicate detection, scope, consistency, symbol grounding) |
 | Solution generation | Implemented | tracks modified/unrelated files; LLM or manual patch |
 | Test generation | Implemented | feature/regression/edge/negative tests + traceability |
-| Environment (Dockerfile) generation | Not implemented | blocks container execution and Harbor |
-| Command runner, worktrees, patches | Implemented | git worktrees, diff tracking; host-side |
-| Fail-to-pass & negative validator | Implemented | JUnit XML failure classification, regression & controlled-fault detection; host worktree mode |
+| Environment (Dockerfile) generation | Implemented | non-root `EnvironmentGenerator` for `click`, `zod`, `jsoncpp` |
+| Command runner, worktrees, patches | Implemented | git worktrees, diff tracking; `DockerTaskExecutor` enforces `--network=none`, non-root |
+| Fail-to-pass & negative validator | Implemented | JUnit XML failure classification, regression & controlled-fault detection; Docker execution blocked while Docker Desktop daemon is stopped |
 | Evidence store | Implemented | SHA-256 per payload; unit tests passing |
-| Harbor task writer | Scaffolded | layout provisional; unit tests passing |
-| Harbor CLI wrapper | Scaffolded | no result parsing; `harbor` not yet installed |
+| Harbor task writer | Implemented | `harbor==0.25.0` `TaskConfig` & `harbor lint` verified; `SPEC_STATUS` stays `provisional` until live Docker run |
+| Harbor CLI wrapper | Scaffolded | `harbor==0.25.0` CLI, lint, and `JobResult` parser implemented; live `oracle`/`nop` run blocked by stopped Docker Desktop daemon |
 | Validation report | Implemented | verdict needs all three evidence kinds |
 | Pipeline orchestrator | Implemented | stops at DISCOVERY without LLM adapter |
 | FastAPI app | Implemented | no auth, synchronous runs; live endpoints verified |
