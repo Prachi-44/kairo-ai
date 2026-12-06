@@ -20,11 +20,11 @@ and analyzed (91 Python files, 30,484 lines, 2,093 Python symbols, 59 test files
 | Opportunity discovery | Implemented | repo-grounded source context, symbol refs, related tests, deduplication; unit-tested |
 | Task generation | Implemented | 14-field structured `TaskSpec` with source & test context; unit-tested |
 | Static quality checks | Implemented | 11 deterministic checks (duplicate detection, scope, consistency, symbol grounding) |
-| Solution generation | Scaffolded | needs LLM adapter |
-| Test generation | Scaffolded | needs LLM adapter |
-| Environment (Dockerfile) generation | Not implemented | blocks later stages |
-| Command runner, worktrees, patches | Implemented | host-side, no sandbox; unit tests passing |
-| Fail-to-pass validator | Scaffolded | exit-code inference; never run |
+| Solution generation | Implemented | tracks modified/unrelated files; LLM or manual patch |
+| Test generation | Implemented | feature/regression/edge/negative tests + traceability |
+| Environment (Dockerfile) generation | Not implemented | blocks container execution and Harbor |
+| Command runner, worktrees, patches | Implemented | git worktrees, diff tracking; host-side |
+| Fail-to-pass & negative validator | Implemented | JUnit XML failure classification, regression & controlled-fault detection; host worktree mode |
 | Evidence store | Implemented | SHA-256 per payload; unit tests passing |
 | Harbor task writer | Scaffolded | layout provisional; unit tests passing |
 | Harbor CLI wrapper | Scaffolded | no result parsing; `harbor` not yet installed |

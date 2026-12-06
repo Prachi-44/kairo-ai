@@ -51,3 +51,9 @@ class WorkspaceManager:
         if check.exit_code != 0:
             raise ExecutionError(f"Patch does not apply: {check.stderr.strip()[:400]}")
         return self._runner.run(["git", "apply", "-"], cwd=workspace, stdin_text=patch)
+
+    def modified_files(self, workspace: Path) -> list[str]:
+        ev = self._runner.run(["git", "diff", "--name-only"], cwd=workspace)
+        if ev.exit_code != 0:
+            return []
+        return [line.strip() for line in ev.stdout.splitlines() if line.strip()]

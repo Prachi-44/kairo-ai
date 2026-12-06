@@ -1,11 +1,8 @@
-"""LLM-backed reference solution generation (scaffold).
-
-Implemented: prompt assembly, diff extraction, path-safe file reading.
-Not verified: that the patch applies or passes tests. execution.validator does that.
-"""
+"""LLM-backed reference solution generation and diff inspection."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from kairo.interfaces import LLMClient
@@ -14,6 +11,11 @@ from kairo.llm.parsing import extract_diff
 from kairo.models import ReferenceSolution, TaskSpec
 
 MAX_FILE_CHARS = 60_000
+_DIFF_FILE_RE = re.compile(r"^diff --git a/.+ b/(.+)$", re.MULTILINE)
+
+
+def extract_patch_files(patch: str) -> list[str]:
+    return list(dict.fromkeys(m.group(1).strip() for m in _DIFF_FILE_RE.finditer(patch)))
 
 
 def read_target_files(spec: TaskSpec, repo_root: Path) -> dict[str, str]:
@@ -33,8 +35,23 @@ class LLMSolutionGenerator:
 
     def generate(self, spec: TaskSpec, repo_root: Path) -> ReferenceSolution:
         files = read_target_files(spec, repo_root)
-        raw = self._llm.complete(prompts.SYSTEM, prompts.solution_prompt(spec, files),
-                                 max_tokens=8192)
+        raw = self._llm.complete(
+            prompts.SYSTEM, prompts.solution_prompt(spec, files), max_tokens=8192
+        )
+        patch = extract_diff(raw)
+        modified = extract_patch_files(patch)
+        allowed = set(spec.target_files)
+        unrelated = [f for f in modified if allowed and f not in allowed]
+        summary = (
+            f"Patch touches {len(modified)} file(s): {', '.join(modified)}."
+            if modified
+            else "Patch parsed."
+        )
         return ReferenceSolution(
-            task_id=spec.task_id, patch=extract_diff(raw), generated_by=self._llm.model_name
+            task_id=spec.task_id,
+            patch=patch,
+            generated_by=self._llm.model_name,
+            summary=summary,
+            modified_files=modified,
+            unrelated_files=unrelated,
         )

@@ -128,6 +128,61 @@
           ],
           "default": null
         },
+        "regression": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "baseline_parsed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestRunSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "solution_parsed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestRunSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "regression_parsed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestRunSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "negative_validation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NegativeValidationResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "baseline_fails": {
           "anyOf": [
             {
@@ -151,6 +206,23 @@
           ],
           "default": null,
           "title": "Solution Passes"
+        },
+        "regression_passes": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Regression Passes"
+        },
+        "execution_mode": {
+          "default": "host_worktree",
+          "title": "Execution Mode",
+          "type": "string"
         },
         "passed": {
           "default": false,
@@ -250,6 +322,96 @@
       "title": "HarborValidation",
       "type": "object"
     },
+    "NegativeValidationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "fault_description": {
+          "title": "Fault Description",
+          "type": "string"
+        },
+        "faulty_patch": {
+          "default": "",
+          "title": "Faulty Patch",
+          "type": "string"
+        },
+        "tests_executed": {
+          "default": 0,
+          "title": "Tests Executed",
+          "type": "integer"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "outcome_classification": {
+          "enum": [
+            "passed",
+            "assertion_failure",
+            "discovery_failure",
+            "dependency_failure",
+            "environment_failure",
+            "timeout",
+            "infrastructure_failure"
+          ],
+          "title": "Outcome Classification",
+          "type": "string"
+        },
+        "failed_assertions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Failed Assertions",
+          "type": "array"
+        },
+        "fault_detected": {
+          "default": false,
+          "title": "Fault Detected",
+          "type": "boolean"
+        },
+        "command_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Id"
+        }
+      },
+      "required": [
+        "task_id",
+        "fault_description",
+        "outcome_classification"
+      ],
+      "title": "NegativeValidationResult",
+      "type": "object"
+    },
     "QualityReport": {
       "additionalProperties": false,
       "properties": {
@@ -299,6 +461,108 @@
         "passed"
       ],
       "title": "QualityReport",
+      "type": "object"
+    },
+    "TestCaseOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "classname": {
+          "default": "",
+          "title": "Classname",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "error",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "duration_sec": {
+          "default": 0.0,
+          "title": "Duration Sec",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "title": "TestCaseOutcome",
+      "type": "object"
+    },
+    "TestRunSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "default": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "passed": {
+          "default": 0,
+          "title": "Passed",
+          "type": "integer"
+        },
+        "failed": {
+          "default": 0,
+          "title": "Failed",
+          "type": "integer"
+        },
+        "errors": {
+          "default": 0,
+          "title": "Errors",
+          "type": "integer"
+        },
+        "skipped": {
+          "default": 0,
+          "title": "Skipped",
+          "type": "integer"
+        },
+        "classification": {
+          "enum": [
+            "passed",
+            "assertion_failure",
+            "discovery_failure",
+            "dependency_failure",
+            "environment_failure",
+            "timeout",
+            "infrastructure_failure"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "cases": {
+          "items": {
+            "$ref": "#/$defs/TestCaseOutcome"
+          },
+          "title": "Cases",
+          "type": "array"
+        },
+        "failure_messages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Failure Messages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "classification"
+      ],
+      "title": "TestRunSummary",
       "type": "object"
     }
   },

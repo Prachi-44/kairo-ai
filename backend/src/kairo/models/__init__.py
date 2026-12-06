@@ -9,12 +9,17 @@ from kairo.models.task import (
     TaskDraft,
     TaskPackage,
     TaskSpec,
+    TestTraceabilityEntry,
 )
 from kairo.models.validation import (
     CheckResult,
     ExecutionValidation,
     HarborValidation,
+    NegativeValidationResult,
     QualityReport,
+    TestCaseOutcome,
+    TestOutcomeKind,
+    TestRunSummary,
     ValidationReport,
 )
 
