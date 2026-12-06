@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "SourceSymbol": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "function",
+            "class",
+            "method"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "qualified_name": {
+          "title": "Qualified Name",
+          "type": "string"
+        },
+        "file_path": {
+          "title": "File Path",
+          "type": "string"
+        },
+        "line_start": {
+          "title": "Line Start",
+          "type": "integer"
+        },
+        "line_end": {
+          "title": "Line End",
+          "type": "integer"
+        },
+        "is_public": {
+          "title": "Is Public",
+          "type": "boolean"
+        },
+        "has_docstring": {
+          "title": "Has Docstring",
+          "type": "boolean"
+        },
+        "arg_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arg Count"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "qualified_name",
+        "file_path",
+        "line_start",
+        "line_end",
+        "is_public",
+        "has_docstring"
+      ],
+      "title": "SourceSymbol",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Measured facts only. Nothing here is estimated or scored.",
+  "properties": {
+    "repo_id": {
+      "title": "Repo Id",
+      "type": "string"
+    },
+    "commit_sha": {
+      "title": "Commit Sha",
+      "type": "string"
+    },
+    "analyzed_at": {
+      "format": "date-time",
+      "title": "Analyzed At",
+      "type": "string"
+    },
+    "language_file_counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Language File Counts",
+      "type": "object"
+    },
+    "language_line_counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Language Line Counts",
+      "type": "object"
+    },
+    "python_packages": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Python Packages",
+      "type": "array"
+    },
+    "python_symbols": {
+      "items": {
+        "$ref": "#/$defs/SourceSymbol"
+      },
+      "title": "Python Symbols",
+      "type": "array"
+    },
+    "test_files": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Test Files",
+      "type": "array"
+    },
+    "parse_errors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Parse Errors",
+      "type": "array"
+    },
+    "symbol_extraction_language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Symbol Extraction Language"
+    }
+  },
+  "required": [
+    "repo_id",
+    "commit_sha"
+  ],
+  "title": "RepositoryProfile",
+  "type": "object"
+}

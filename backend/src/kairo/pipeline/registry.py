@@ -7,10 +7,10 @@ from kairo.models import StageInfo
 STAGE_REGISTRY: list[StageInfo] = [
     StageInfo(stage=P.REPOSITORY, implementation=S.IMPLEMENTED,
               description="Allowlisted clone and commit pinning",
-              notes="Not exercised against GitHub in the authoring environment."),
+              notes="Verified against GitHub (pallets/click @ 08b803cf32ce)."),
     StageInfo(stage=P.ANALYSIS, implementation=S.IMPLEMENTED,
               description="Language inventory and Python symbol index",
-              notes="Python only. TypeScript and C++ get a file inventory, no symbols."),
+              notes="Python only (verified on pallets/click: 91 files, 2093 symbols). TypeScript and C++ get a file inventory, no symbols."),
     StageInfo(stage=P.DISCOVERY, implementation=S.SCAFFOLDED,
               description="Feature opportunity discovery",
               notes="Prompt and parser exist. Needs an LLM provider adapter."),

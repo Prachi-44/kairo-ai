@@ -4,32 +4,34 @@ Definitions. **Implemented**: functional code with unit tests written. **Scaffol
 interfaces and partial logic, or code that has never run against its real counterpart.
 **Not implemented**: absent.
 
-**Nothing has been executed in the authoring environment** (no dependencies could be
-installed). "Implemented" therefore means "written and awaiting first test run".
+**Milestone 1 baseline verified on Windows:** 51/51 backend unit tests passed, 11 JSON schemas
+exported to `schemas/`, frontend dependencies installed and built (`tsc --noEmit && vite build`),
+FastAPI + Vite proxy verified, and `pallets/click` cloned (`08b803cf32ceb2ae6a772c62d5da42757a897d44`)
+and analyzed (91 Python files, 30,484 lines, 2,093 Python symbols, 59 test files, 0 parse errors).
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Config, logging, exceptions | Implemented | env-only settings |
+| Config, logging, exceptions | Implemented | env-only settings; unit tests passing |
 | Typed models | Implemented | schemas export via `scripts/export_schemas.py` |
-| Repository allowlist and clone | Implemented | not run against GitHub |
-| Python analysis | Implemented | stdlib `ast`; Python only |
+| Repository allowlist and clone | Implemented | verified against GitHub (`pallets/click`) |
+| Python analysis | Implemented | stdlib `ast`; verified on `pallets/click` (2,093 symbols) |
 | TS and C++ analysis | Scaffolded | file inventory only |
 | LLM client | Not implemented | `NotConfiguredLLMClient` raises |
 | Opportunity discovery | Scaffolded | needs LLM adapter |
 | Task generation | Scaffolded | needs LLM adapter |
-| Static quality checks | Implemented | structural only |
+| Static quality checks | Implemented | structural only; unit tests passing |
 | Solution generation | Scaffolded | needs LLM adapter |
 | Test generation | Scaffolded | needs LLM adapter |
 | Environment (Dockerfile) generation | Not implemented | blocks later stages |
-| Command runner, worktrees, patches | Implemented | host-side, no sandbox |
+| Command runner, worktrees, patches | Implemented | host-side, no sandbox; unit tests passing |
 | Fail-to-pass validator | Scaffolded | exit-code inference; never run |
-| Evidence store | Implemented | SHA-256 per payload |
-| Harbor task writer | Scaffolded | layout provisional |
-| Harbor CLI wrapper | Scaffolded | no result parsing |
+| Evidence store | Implemented | SHA-256 per payload; unit tests passing |
+| Harbor task writer | Scaffolded | layout provisional; unit tests passing |
+| Harbor CLI wrapper | Scaffolded | no result parsing; `harbor` not yet installed |
 | Validation report | Implemented | verdict needs all three evidence kinds |
-| Pipeline orchestrator | Implemented | stops at ENVIRONMENT |
-| FastAPI app | Implemented | no auth, synchronous runs |
-| React dashboard | Scaffolded | not installed or built here; reads API only |
+| Pipeline orchestrator | Implemented | stops at DISCOVERY without LLM adapter |
+| FastAPI app | Implemented | no auth, synchronous runs; live endpoints verified |
+| React dashboard | Scaffolded | installed, typechecked, built, and proxied to API |
 | Persistence | Scaffolded | JSON files, single process |
 | Auth, background jobs | Not implemented | |
 
