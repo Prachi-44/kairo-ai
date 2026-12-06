@@ -1,22 +1,26 @@
 # Roadmap
 
-**Phase 0: ground the foundation.** Run the test suite, fix first-run failures, export
-schemas, install frontend, clone and analyze `pallets/click` end to end.
+**Phase 0: ground the foundation.** COMPLETED. Git baseline committed, Python venv & pytest
+passing, JSON schemas exported, React frontend built and wired via Vite proxy, `pallets/click`
+cloned (`08b803cf32ceb2ae6a772c62d5da42757a897d44`) and analyzed (91 files, 2,093 Python symbols).
 
-**Phase 1: verify Harbor.** Complete `docs/HARBOR_INTEGRATION.md` checklist; hand-built
-task passes oracle and fails nop under real Harbor 0.25.x.
+**Phase 1: verify Harbor v0.25.x.** PARTIAL (CLI & schema verified; live Docker run blocked).
+`harbor==0.25.0` installed and inspected; `task.toml` schema (`TaskConfig`), `TaskPaths`,
+`Verifier`, `OracleAgent`, `NopAgent`, `harbor lint`, and `JobResult` parser verified. Live
+`harbor run --agent oracle / --agent nop` remains blocked until Docker Desktop is started.
 
-**Phase 2: generation.** Add an LLM provider adapter. Produce a task, reference patch and
-tests for click. Reject tasks whose patch does not apply or whose tests do not fail first.
+**Phase 2: generation.** IMPLEMENTED. Provider-independent `HttpLLMClient` (`gemini`, `openai`,
+`openai_compatible`, `anthropic`), grounded discovery & 14-field task generation, 11-check
+quality validator with duplicate detection. Live LLM call requires a valid `KAIRO_LLM_API_KEY`.
 
-**Phase 3: environment and validation.** Environment generator (Dockerfile, dependencies).
-Replace host execution with container execution. Structured test result parsing. Harbor
-packaging and result parsing end to end; first task reaches a real `passed` verdict.
+**Phase 3: environment & validation.** IMPLEMENTED (host-verified via unit tests; Docker blocked
+on current host). `EnvironmentGenerator`, `DockerTaskExecutor`, JUnit XML structured parsing,
+regression runs, and controlled negative validation implemented and tested.
 
-**Phase 4: breadth and rigor.** Multiple tasks per repository. Difficulty and diversity
-signals derived from measured outcomes (for example, runs of a baseline agent through Harbor).
-Checks for tests that pass trivially or leak the solution. Add TypeScript (zod) and C++
-(jsoncpp) analyzers and runners.
+**Phase 4: breadth and rigor.** NEXT. Add TypeScript (`colinhacks/zod`) and C++
+(`open-source-parsers/jsoncpp`) AST/symbol extractors and container test runners; run baseline
+coding agents through Harbor to calibrate empirical difficulty and diversity metrics.
 
-**Phase 5: product polish.** Persistent database, background jobs, auth, task detail and
-evidence views in the UI, export of task datasets, CI.
+**Phase 5: product polish & scale.** IN PROGRESS. 6-screen UI, evidence inspection, and
+JSON/Markdown export are complete. Future hardening: SQLite/PostgreSQL persistence, async job
+queue for long container builds, and API authentication for multi-user deployment.

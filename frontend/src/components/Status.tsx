@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { Implementation, StageResult } from "../types";
 
 const LABEL: Record<string, string> = {
   implemented: "Implemented",
@@ -9,10 +8,17 @@ const LABEL: Record<string, string> = {
   failed: "Failed",
   blocked: "Blocked",
   not_run: "Not run",
+  passed: "Passed",
+  incomplete: "Incomplete",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  true: "Pass",
+  false: "Fail",
 };
 
-export function Badge({ kind }: { kind: Implementation | StageResult["status"] }) {
-  return <span className={`badge badge-${kind}`}>{LABEL[kind] ?? kind}</span>;
+export function Badge({ kind }: { kind: string }) {
+  const norm = kind.toLowerCase();
+  return <span className={`badge badge-${norm}`}>{LABEL[norm] ?? kind}</span>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

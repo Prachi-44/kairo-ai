@@ -1,0 +1,229 @@
+import { useState } from "react";
+import { api } from "../api";
+import { useLoad } from "../hooks";
+import type { TaskDetail } from "../types";
+import { Badge, Empty, ErrorNote } from "./Status";
+
+interface Props {
+  selectedRepoId: string;
+  onSelectTask: (taskId: string, view: "details" | "validation" | "evidence") => void;
+}
+
+export default function TaskFactory({ selectedRepoId, onSelectTask }: Props) {
+  const stages = useLoad(api.stages);
+  const runs = useLoad(api.runs);
+  const tasks = useLoad(api.tasks);
+  const opportunities = useLoad(() => api.opportunities(selectedRepoId), [selectedRepoId]);
+  const [selectedDetail, setSelectedDetail] = useState<TaskDetail | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function runAction(label: string, fn: () => Promise<void>) {
+    setBusy(label);
+    setError(null);
+    try {
+      await fn();
+      runs.reload();
+      tasks.reload();
+      opportunities.reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function inspectTask(taskId: string) {
+    setError(null);
+    try {
+      const detail = await api.taskDetail(taskId);
+      setSelectedDetail(detail);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function decide(taskId: string, decision: "accepted" | "rejected") {
+    await runAction(`decide-${decision}`, async () => {
+      await api.decideTask(taskId, decision);
+      const detail = await api.taskDetail(taskId);
+      setSelectedDetail(detail);
+    });
+  }
+
+  return (
+    <>
+      <h1>Task Factory</h1>
+      <p className="lead">
+        Discover repository-grounded opportunities, generate tasks, inspect quality &amp; duplicate
+        checks, and accept or reject candidates for validation.
+      </p>
+
+      <section className="panel">
+        <h2>Factory Controls ({selectedRepoId})</h2>
+        <div className="actions">
+          <button
+            disabled={busy !== null}
+            onClick={() => runAction("discover", async () => { await api.discover(selectedRepoId, 5); })}
+          >
+            {busy === "discover" ? "Discovering…" : "Discover Opportunities"}
+          </button>
+          <button
+            disabled={busy !== null}
+            onClick={() => runAction("generate", async () => {
+              const d = await api.generateTask(selectedRepoId);
+              setSelectedDetail(d);
+            })}
+          >
+            {busy === "generate" ? "Generating…" : "Generate Task"}
+          </button>
+          <button
+            className="secondary"
+            disabled={busy !== null}
+            onClick={() => runAction("pipeline", async () => { await api.startRun(selectedRepoId); })}
+          >
+            {busy === "pipeline" ? "Running Pipeline…" : "Run Full Pipeline"}
+          </button>
+        </div>
+        {error && <ErrorNote message={error} />}
+      </section>
+
+      <section className="panel">
+        <h2>Discovered Opportunities ({opportunities.data?.length ?? 0})</h2>
+        {opportunities.error && <ErrorNote message={opportunities.error} />}
+        {opportunities.data && opportunities.data.length === 0 && (
+          <Empty>No opportunities discovered for {selectedRepoId} yet.</Empty>
+        )}
+        {opportunities.data && opportunities.data.length > 0 && (
+          <table>
+            <thead><tr><th>Opportunity</th><th>Extension Point</th><th>Target Files</th><th>Action</th></tr></thead>
+            <tbody>
+              {opportunities.data.map((o) => (
+                <tr key={o.opportunity_id}>
+                  <td>
+                    <strong>{o.title}</strong><br />
+                    <span className="muted">{o.rationale}</span>
+                  </td>
+                  <td><code>{o.extension_point || "—"}</code></td>
+                  <td>{o.target_files.map((f) => <div key={f}><code>{f}</code></div>)}</td>
+                  <td>
+                    <button
+                      disabled={busy !== null}
+                      onClick={() => runAction(`gen-${o.opportunity_id}`, async () => {
+                        const d = await api.generateTask(selectedRepoId, o.opportunity_id);
+                        setSelectedDetail(d);
+                      })}
+                    >
+                      Generate Task
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Generated Tasks ({tasks.data?.length ?? 0})</h2>
+        {tasks.error && <ErrorNote message={tasks.error} />}
+        {tasks.data && tasks.data.length === 0 && <Empty>No tasks stored yet.</Empty>}
+        {tasks.data && tasks.data.length > 0 && (
+          <table>
+            <thead><tr><th>Task</th><th>Repo</th><th>Complexity</th><th>Generated By</th><th>Actions</th></tr></thead>
+            <tbody>
+              {tasks.data.map((t) => (
+                <tr key={t.task_id}>
+                  <td><strong>{t.title}</strong><br /><code>{t.task_id}</code></td>
+                  <td>{t.repo_id}</td>
+                  <td>{t.complexity ?? "—"}</td>
+                  <td><code>{t.generated_by}</code></td>
+                  <td>
+                    <div className="actions">
+                      <button className="secondary" onClick={() => inspectTask(t.task_id)}>Quality</button>
+                      <button className="secondary" onClick={() => onSelectTask(t.task_id, "details")}>Details</button>
+                      <button onClick={() => onSelectTask(t.task_id, "validation")}>Validate</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {selectedDetail && (
+        <section className="panel">
+          <h2>Quality &amp; Decision: {selectedDetail.spec.title}</h2>
+          <div className="actions">
+            {selectedDetail.quality && (
+              <Badge kind={selectedDetail.quality.passed ? "passed" : "failed"} />
+            )}
+            {selectedDetail.decision && <Badge kind={selectedDetail.decision.decision} />}
+            {selectedDetail.quality?.duplicate_of && (
+              <span className="error">Duplicate of <code>{selectedDetail.quality.duplicate_of}</code></span>
+            )}
+            <button disabled={busy !== null} onClick={() => decide(selectedDetail.spec.task_id, "accepted")}>
+              Accept
+            </button>
+            <button className="secondary" disabled={busy !== null} onClick={() => decide(selectedDetail.spec.task_id, "rejected")}>
+              Reject
+            </button>
+            <button
+              className="secondary"
+              disabled={busy !== null}
+              onClick={() => runAction("recheck", async () => {
+                await api.rerunQuality(selectedDetail.spec.task_id);
+                setSelectedDetail(await api.taskDetail(selectedDetail.spec.task_id));
+              })}
+            >
+              Re-run Quality
+            </button>
+          </div>
+
+          {selectedDetail.quality && (
+            <>
+              <table>
+                <thead><tr><th>Check</th><th>Severity</th><th>Result</th><th>Message</th></tr></thead>
+                <tbody>
+                  {selectedDetail.quality.checks.map((c) => (
+                    <tr key={c.check_id}>
+                      <td><code>{c.check_id}</code></td>
+                      <td>{c.severity}</td>
+                      <td><Badge kind={String(c.passed)} /></td>
+                      <td>{c.message}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {selectedDetail.quality.suggestions.length > 0 && (
+                <div className="note">
+                  <strong>Suggestions:</strong>
+                  <ul className="plain">
+                    {selectedDetail.quality.suggestions.map((s) => <li key={s}>• {s}</li>)}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="panel">
+        <h2>Pipeline Stage Status</h2>
+        <table>
+          <thead><tr><th>Stage</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody>
+            {stages.data?.map((s) => (
+              <tr key={s.stage}>
+                <td><strong>{s.stage.replace(/_/g, " ")}</strong><br /><span className="muted">{s.description}</span></td>
+                <td><Badge kind={s.implementation} /></td>
+                <td className="muted">{s.notes}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </>
+  );
+}

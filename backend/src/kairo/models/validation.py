@@ -94,6 +94,13 @@ class HarborValidation(KairoModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class TaskDecision(KairoModel):
+    task_id: str
+    decision: Literal["accepted", "rejected"]
+    notes: str = ""
+    decided_at: datetime = Field(default_factory=utcnow)
+
+
 class ValidationReport(KairoModel):
     task_id: str
     quality: QualityReport | None = None

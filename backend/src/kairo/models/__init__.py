@@ -17,6 +17,7 @@ from kairo.models.validation import (
     HarborValidation,
     NegativeValidationResult,
     QualityReport,
+    TaskDecision,
     TestCaseOutcome,
     TestOutcomeKind,
     TestRunSummary,

@@ -67,3 +67,12 @@ class FileEvidenceStore:
         if not path.is_file():
             return False
         return hashlib.sha256(path.read_bytes()).hexdigest() == record.sha256
+
+    def load_payload(self, record: EvidenceRecord) -> dict[str, object]:
+        path = self._root / record.relative_path
+        if not path.is_file():
+            raise EvidenceError(f"Missing evidence file: {record.relative_path}")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != record.sha256:
+            raise EvidenceError(f"Evidence SHA-256 mismatch for {record.evidence_id}")
+        return json.loads(raw.decode("utf-8"))
